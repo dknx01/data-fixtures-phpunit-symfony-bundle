@@ -36,7 +36,44 @@ trait DataFixtureTrait
     {
         $configuration = self::getContainer()->getParameter('data_fixtures_php_unit');
         self::$fakerLocale = $configuration['faker']['locale'];
-        self::$fakerProviders = $configuration['faker']['providers'];
+        self::$fakerProviders = array_values(array_unique([
+            ...$configuration['faker']['providers'],
+            ...$this->discoverProvidersInNamespace(
+                'App\\Tests\\Faker\\',
+                self::getContainer()->getParameter('kernel.project_dir') . '/tests/Faker',
+            ),
+        ]));
+    }
+
+    /**
+     * @return list<class-string>
+     */
+    private function discoverProvidersInNamespace(string $namespace, string $directory): array
+    {
+        if (!is_dir($directory)) {
+            return [];
+        }
+
+        $classes = [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS)
+        );
+
+        /** @var \SplFileInfo $file */
+        foreach ($iterator as $file) {
+            if (!$file->isFile() || 'php' !== $file->getExtension()) {
+                continue;
+            }
+
+            $relative = substr($file->getPathname(), strlen($directory) + 1, -4);
+            $class = $namespace . str_replace(DIRECTORY_SEPARATOR, '\\', $relative);
+
+            if (class_exists($class)) {
+                $classes[] = $class;
+            }
+        }
+
+        return $classes;
     }
 
     /**

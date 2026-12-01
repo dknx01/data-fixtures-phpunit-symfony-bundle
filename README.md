@@ -140,3 +140,4 @@ If you implement the `FakerAware` interface a Faker instance is automatically in
     // code
     }
 ```
+All FakerPHP providers in the namespace `App\Tests\Faker` which is in the directory `%kernel.project_dir%/tests/Faker'` are registered to FakerPHP automatically.
